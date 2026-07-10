@@ -192,7 +192,7 @@
 //   @override
 //   Widget build(BuildContext context) {
 //     return Scaffold(
-//       
+//
 //       appBar: AppBar(
 //         backgroundColor: Colors.transparent,
 //         elevation: 0,
@@ -635,24 +635,6 @@
 //   }
 // }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import 'package:apay/service/biometric_auth_manager.dart';
 import 'package:apay/service/biometric_service.dart';
 import 'package:flutter/material.dart';
@@ -662,7 +644,7 @@ import 'package:local_auth/local_auth.dart';
 class BiometricSetupScreen extends StatefulWidget {
   final VoidCallback? onSetupComplete;
 
- BiometricSetupScreen({super.key, this.onSetupComplete});
+  BiometricSetupScreen({super.key, this.onSetupComplete});
 
   @override
   State<BiometricSetupScreen> createState() => _BiometricSetupScreenState();
@@ -730,7 +712,7 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
     try {
       print('🔐 Starting biometric authentication...');
       print('📱 Biometric type: $_biometricType');
-      
+
       final authenticated = await _biometricService.authenticateWithBiometric(
         localizedReason: 'Authenticate to enable $_biometricType login',
       );
@@ -741,7 +723,9 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
           _currentStep = 1;
         });
       } else {
-        print('⚠️ Biometric authentication failed - User cancelled or authentication not successful');
+        print(
+          '⚠️ Biometric authentication failed - User cancelled or authentication not successful',
+        );
         setState(() {
           _errorMessage = 'Authentication failed. Please try again.';
         });
@@ -752,18 +736,22 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
       print('   Code: ${e.code}');
       print('   Message: ${e.message}');
       print('   Details: ${e.details}');
-      
+
       String userMessage = 'Error authenticating. Please try again.';
       if (e.code == 'NotAvailable') {
-        userMessage = 'Biometric authentication is not available on this device.';
+        userMessage =
+            'Biometric authentication is not available on this device.';
       } else if (e.code == 'NotEnrolled') {
-        userMessage = 'No biometrics enrolled on this device. Please set up biometrics in device settings.';
+        userMessage =
+            'No biometrics enrolled on this device. Please set up biometrics in device settings.';
       } else if (e.code == 'LockedOut') {
-        userMessage = 'Biometric authentication is locked out. Please try again later.';
+        userMessage =
+            'Biometric authentication is locked out. Please try again later.';
       } else if (e.code == 'PermanentlyLockedOut') {
-        userMessage = 'Biometric authentication is permanently locked out. Please use device passcode.';
+        userMessage =
+            'Biometric authentication is permanently locked out. Please use device passcode.';
       }
-      
+
       setState(() {
         _errorMessage = userMessage;
       });
@@ -799,7 +787,9 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
     // Validate MPIN length
     if (_mpinController.text.length != 4) {
       final errorMsg = 'MPIN must be exactly 4 digits';
-      print('⚠️ Validation error: $errorMsg (Current length: ${_mpinController.text.length})');
+      print(
+        '⚠️ Validation error: $errorMsg (Current length: ${_mpinController.text.length})',
+      );
       setState(() {
         _errorMessage = errorMsg;
       });
@@ -825,9 +815,11 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
 
     try {
       print('🔐 Starting biometric setup...');
-      print('📝 Password length: ${_passwordController.text.length} characters');
+      print(
+        '📝 Password length: ${_passwordController.text.length} characters',
+      );
       print('📝 MPIN: ${_mpinController.text}');
-      
+
       final success = await _authManager.setupBiometric(
         password: _passwordController.text,
         mpin: _mpinController.text,
@@ -849,7 +841,7 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
       print('   Code: ${e.code}');
       print('   Message: ${e.message}');
       print('   Details: ${e.details}');
-      
+
       String userMessage = 'Error during setup. Please try again.';
       if (e.code == 'InvalidPassword') {
         userMessage = 'Invalid password. Please check and try again.';
@@ -858,7 +850,7 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
       } else if (e.code == 'BiometricNotAvailable') {
         userMessage = 'Biometric authentication is not available.';
       }
-      
+
       setState(() {
         _errorMessage = userMessage;
       });
@@ -929,19 +921,20 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
 
   // ... rest of your build methods remain the same ...
 
-
-    @override
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Theme.of(context).textTheme.bodyMedium?.color),
+          icon: Icon(
+            Icons.arrow_back,
+            color: Theme.of(context).textTheme.bodyMedium?.color,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
- title: Text(
+        title: Text(
           'Setup Biometric',
           style: TextStyle(
             color: Theme.of(context).textTheme.bodyMedium?.color,
@@ -982,7 +975,9 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
       width: 32,
       height: 32,
       decoration: BoxDecoration(
- color: isActive ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant,
+        color: isActive
+            ? Theme.of(context).colorScheme.primary
+            : Theme.of(context).colorScheme.outlineVariant,
         shape: BoxShape.circle,
       ),
       child: Center(
@@ -1005,7 +1000,7 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: _currentStep > step
- ? Theme.of(context).colorScheme.primary
+            ? Theme.of(context).colorScheme.primary
             : Theme.of(context).colorScheme.outlineVariant,
         borderRadius: BorderRadius.circular(2),
       ),
@@ -1021,7 +1016,7 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
       case 2:
         return _buildCompletionStep();
       default:
- return SizedBox.shrink();
+        return SizedBox.shrink();
     }
   }
 
@@ -1033,8 +1028,11 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
           width: 120,
           height: 120,
           decoration: BoxDecoration(
- gradient: LinearGradient(
-              colors: [Theme.of(context).colorScheme.primary, Theme.of(context).colorScheme.primary],
+            gradient: LinearGradient(
+              colors: [
+                Theme.of(context).colorScheme.primary,
+                Theme.of(context).colorScheme.primary,
+              ],
             ),
             shape: BoxShape.circle,
             boxShadow: [
@@ -1051,22 +1049,22 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
             color: Colors.white,
           ),
         ),
- SizedBox(height: 32),
+        SizedBox(height: 32),
         Text(
           'Enable $_biometricType Login',
- style: TextStyle(
+          style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
             color: Theme.of(context).textTheme.bodyMedium?.color,
           ),
         ),
- SizedBox(height: 12),
+        SizedBox(height: 12),
         Text(
           'Use $_biometricType for quick and secure access to your account',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
         ),
- SizedBox(height: 48),
+        SizedBox(height: 48),
         if (_errorMessage != null) ...[
           Container(
             padding: const EdgeInsets.all(12),
@@ -1080,7 +1078,7 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
               textAlign: TextAlign.center,
             ),
           ),
- SizedBox(height: 24),
+          SizedBox(height: 24),
         ],
         SizedBox(
           width: double.infinity,
@@ -1142,12 +1140,12 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
               color: Theme.of(context).textTheme.bodyMedium?.color,
             ),
           ),
- SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
             'Enter your password and create an MPIN for backup',
             style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
           ),
- SizedBox(height: 32),
+          SizedBox(height: 32),
           if (_errorMessage != null) ...[
             Container(
               padding: const EdgeInsets.all(12),
@@ -1163,7 +1161,7 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
             ),
           ],
           _buildPasswordField(),
- SizedBox(height: 16),
+          SizedBox(height: 16),
           _buildMpinField(
             controller: _mpinController,
             label: 'MPIN (4 digits)',
@@ -1171,7 +1169,7 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
             obscure: _obscureMpin,
             onToggle: () => setState(() => _obscureMpin = !_obscureMpin),
           ),
- SizedBox(height: 16),
+          SizedBox(height: 16),
           _buildMpinField(
             controller: _confirmMpinController,
             label: 'Confirm MPIN',
@@ -1180,7 +1178,7 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
             onToggle: () =>
                 setState(() => _obscureConfirmMpin = !_obscureConfirmMpin),
           ),
- SizedBox(height: 32),
+          SizedBox(height: 32),
           SizedBox(
             width: double.infinity,
             height: 56,
@@ -1323,22 +1321,22 @@ class _BiometricSetupScreenState extends State<BiometricSetupScreen> {
           ),
           child: Icon(Icons.check, size: 60, color: Colors.white),
         ),
- SizedBox(height: 32),
+        SizedBox(height: 32),
         Text(
           '$_biometricType Enabled!',
- style: TextStyle(
+          style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
             color: Theme.of(context).textTheme.bodyMedium?.color,
           ),
         ),
- SizedBox(height: 12),
+        SizedBox(height: 12),
         Text(
           'You can now use $_biometricType or MPIN to quickly and securely access your account',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
         ),
- SizedBox(height: 48),
+        SizedBox(height: 48),
         SizedBox(
           width: double.infinity,
           height: 56,

@@ -553,3 +553,5 @@ class TransactionUser {
     return email.split('@').first;
   }
 }
+
+

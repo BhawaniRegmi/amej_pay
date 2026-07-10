@@ -27,7 +27,7 @@ class _PersonalInfoPageState extends State<PersonalInfoPage> {
   void dispose() {
     _spouseFullNameController.dispose();
     _spousePhoneController.dispose();
-    _spouseNationalityController.dispose();
+    _spouseNationalityController.dispose(); 
     super.dispose();
   }
 

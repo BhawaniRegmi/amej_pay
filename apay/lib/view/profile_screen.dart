@@ -720,12 +720,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                       icon: Icons.security,
                       title: "Security Pin",
                       onTap: () {
-                        // Navigator.push(
-                        //   context,
-                        //   MaterialPageRoute(
-                        //     builder: (context) => MpinManagementScreen(),
-                        //   ),
-                        // );
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => MpinManagementScreen(),
+                          ),
+                        );
                       },
                     ),
                     _divider(),

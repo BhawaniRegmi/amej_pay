@@ -168,3 +168,11 @@ class KycState extends Equatable {
     errorMessage,
   ];
 }
+
+
+
+
+
+
+
+

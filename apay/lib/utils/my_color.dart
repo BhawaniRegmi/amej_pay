@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
 class MyColor {
-  // Primary Blue
+//amejpay background color  Color(0xFFF8F9FA),
+
+  // Primary Blue   
   static const Color primary = Color(0xFF0055B8);
 
   // Secondary Red
   static const Color secondary = Color(0xFFF11245);
 
+  //amejpay background color  Color(0xFFF8F9FA),
+   static const  Color backgroundColor=  Color(0xFF0B1325);
   /// Main Theme Colors
   static const Color navyBlue = Color(0xff0B1F3A);
   static const Color mediumBlue = Color(0xff2165F5);

@@ -693,7 +693,7 @@ class _SplashScreenState extends State<SplashScreen>
       ),
       child: Scaffold(
        // backgroundColor: Theme.of(context).colorScheme.primary,
-        backgroundColor: const Color(0xff0D1FBF),
+        backgroundColor: const Color.fromARGB(255, 34, 59, 36),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

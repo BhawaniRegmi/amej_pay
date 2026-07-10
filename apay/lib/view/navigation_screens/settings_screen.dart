@@ -1,6 +1,7 @@
 import 'package:apay/features/kyc/presentation/pages/kyc_wizard_page.dart';
 import 'package:apay/features/kyc/presentation/bloc/kyc_bloc.dart';
 import 'package:apay/features/kyc/data/repositories/kyc_repository_impl.dart';
+import 'package:apay/features/kyc_form/view/kyc_form.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:apay/provider/theme_provider.dart';
 import 'package:apay/service/api_service.dart';
@@ -451,7 +452,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           icon: Icons.verified_user,
                           title: "KYC Verification",
                           subtitle: _getKYCStatusSubtitle(),
-                          onTap: _navigateToKYC,
+                          //  onTap: _navigateToKYC,             KycFormScreen
+                          onTap: () {
+                            // Within your button's onPressed callback:
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => KycFormScreen(),
+                              ),
+                            );
+                          },
                           trailingWidget: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,

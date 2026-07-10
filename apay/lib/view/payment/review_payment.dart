@@ -2760,6 +2760,8 @@
 //   }
 // }
 
+import 'package:apay/view/home_screen.dart';
+import 'package:apay/view/navigation_screens/home_content.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:apay/service/api_service.dart';
@@ -2915,10 +2917,7 @@ class _ReviewPaymentScreenState extends State<ReviewPaymentScreen> {
               },
             ),
             const SizedBox(height: 8),
-            const Text(
-              'For testing, use OTP: 369049',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
+           
           ],
         ),
         actions: [
@@ -3100,9 +3099,18 @@ class _ReviewPaymentScreenState extends State<ReviewPaymentScreen> {
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.pop(context);
-              Navigator.pop(context);
-              Navigator.pop(context);
+//        Navigator.pushAndRemoveUntil(
+//   context,
+//   MaterialPageRoute(builder: (context) => WalletHomeScreen()),
+//   (Route<dynamic> route) => false, // Clears the entire navigation stack
+// );
+
+
+     Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) =>
+                                HomeScreen()));
             },
             child: const Text('Done'),
           ),

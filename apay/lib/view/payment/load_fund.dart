@@ -6,7 +6,7 @@ import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:intl/intl.dart';
 
 class LoadFundsScreen extends StatefulWidget {
- LoadFundsScreen({super.key});
+  LoadFundsScreen({super.key});
 
   @override
   State<LoadFundsScreen> createState() => _LoadFundsScreenState();
@@ -22,8 +22,8 @@ class _LoadFundsScreenState extends State<LoadFundsScreen> {
   bool _isProcessingPayment = false;
   String? _errorMessage;
 
- Color get primaryBlue => Theme.of(context).colorScheme.primary;
- Color get darkBlue => Theme.of(context).colorScheme.primary;
+  Color get primaryBlue => Theme.of(context).colorScheme.primary;
+  Color get darkBlue => Theme.of(context).colorScheme.primary;
 
   static const double minAmount = 0.50;
   final List<double> suggestedAmounts = [10, 20, 50, 100, 200];
@@ -211,7 +211,7 @@ class _LoadFundsScreenState extends State<LoadFundsScreen> {
     double? lastBalance;
 
     while (attempts < maxAttempts) {
- await Future.delayed( Duration(seconds: 1));
+      await Future.delayed(Duration(seconds: 1));
       attempts++;
 
       try {
@@ -336,10 +336,14 @@ class _LoadFundsScreenState extends State<LoadFundsScreen> {
   }
 
   Future<bool> _onWillPop() async {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
-    );
+    // Navigator.pushReplacement(
+    //   context,
+    //   MaterialPageRoute(builder: (context) => const HomeScreen()),
+    // );
+    // return false;
+
+
+    Navigator.pop(context);
     return false;
   }
 
@@ -365,15 +369,12 @@ class _LoadFundsScreenState extends State<LoadFundsScreen> {
               children: [
                 Container(
                   color: Colors.white,
- padding: EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       IconButton(
- icon: Icon(
+                        icon: Icon(
                           Icons.arrow_back,
                           color: Theme.of(context).textTheme.bodyMedium?.color,
                           size: 22,
@@ -461,10 +462,14 @@ class _LoadFundsScreenState extends State<LoadFundsScreen> {
                                 key: _formKey,
                                 child: Container(
                                   decoration: BoxDecoration(
- color: Theme.of(context).colorScheme.surface,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.surface,
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
- color: Theme.of(context).colorScheme.outlineVariant,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.outlineVariant,
                                     ),
                                   ),
                                   child: TextFormField(
@@ -623,7 +628,7 @@ class _LoadFundsScreenState extends State<LoadFundsScreen> {
           _errorMessage = null;
         });
       },
- backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
+      backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
       selectedColor: primaryBlue.withOpacity(0.1),
     );
   }

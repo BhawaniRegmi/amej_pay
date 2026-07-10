@@ -321,10 +321,11 @@ class _RequestsScreenState extends State<RequestsScreen> {
   }
 
   Future<bool> _onWillPop() async {
-    Navigator.pushReplacement(
-      context,
- MaterialPageRoute(builder: (context) => HomeScreen()),
-    );
+//     Navigator.pushReplacement(
+//       context,
+//  MaterialPageRoute(builder: (context) => HomeScreen()),
+//     );
+    Navigator.pop(context);
     return false;
   }
 

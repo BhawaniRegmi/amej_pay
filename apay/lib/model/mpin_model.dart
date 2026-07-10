@@ -1,15 +1,17 @@
 // lib/models/mpin_models.dart
 
+// lib/model/mpin_model.dart
+
 class MpinStatusResponse {
   final bool hasMpin;
-  final bool mpinExpired;
+  final String? message;
 
-  MpinStatusResponse({required this.hasMpin, this.mpinExpired = false});
+  MpinStatusResponse({required this.hasMpin, this.message});
 
   factory MpinStatusResponse.fromJson(Map<String, dynamic> json) {
     return MpinStatusResponse(
       hasMpin: json['has_mpin'] ?? false,
-      mpinExpired: json['mpin_expired'] ?? false,
+      message: json['message'],
     );
   }
 }
@@ -88,7 +90,20 @@ bool _isWeakPin(String mpin) {
     return true;
   }
 
-  const weakPins = ['123456', '654321', '000000', '111111', '222222', '333333', '444444', '555555', '666666', '777777', '888888', '999999'];
+  const weakPins = [
+    '123456',
+    '654321',
+    '000000',
+    '111111',
+    '222222',
+    '333333',
+    '444444',
+    '555555',
+    '666666',
+    '777777',
+    '888888',
+    '999999',
+  ];
   if (weakPins.contains(mpin)) {
     return true;
   }
