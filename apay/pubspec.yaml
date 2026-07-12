@@ -60,6 +60,7 @@ dependencies:
   flutter_bloc: ^9.1.1
   equatable: ^2.0.8
   fluttertoast: ^9.0.0
+  country_flags: ^4.1.2
 
 dev_dependencies:
   flutter_test:
