@@ -3118,36 +3118,11 @@
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // lib/view/navigation_screens/wallet_home_screen.dart
+import 'package:apay/model/auth.dart';
 import 'package:apay/model/profile_model.dart';
 import 'package:apay/provider/balance_provider.dart';
 import 'package:apay/service/shared_preference.dart';
-
 import 'package:apay/view/currency/currency_exchange_dialog.dart';
 import 'package:apay/view/login_screen.dart';
 import 'package:apay/view/payment/load_fund.dart';
@@ -3194,6 +3169,10 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
 
   ProfileModel? _profileData;
 
+  // Server currencies
+  List<CurrencyRate> _serverCurrencies = [];
+  bool _isLoadingCurrencies = true;
+
   // Connectivity
   final Connectivity _connectivity = Connectivity();
   late StreamSubscription<List<ConnectivityResult>> _connectivitySubscription;
@@ -3218,7 +3197,7 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
   static const String _prefDisplayCurrencySymbol = 'display_currency_symbol';
   static const String _prefDisplayBalance = 'display_balance';
 
-  // Load saved currency preferences
+  // Load currency preferences
   Future<void> _loadCurrencyPreferences() async {
     try {
       final savedCurrency = await _prefs.getString(_prefSelectedCurrency);
@@ -3292,18 +3271,19 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
     }
   }
 
-  // Reset to USD
-  void _resetToUSD() {
-    setState(() {
-      _displayBalance = currentBalance;
-      _displayCurrency = "USD";
-      _displayCurrencySymbol = "\$";
-      selectedCurrency = "USD";
-      selectedCurrencySymbol = "\$";
-    });
-    _saveCurrencyPreferences();
-    print('🔄 Reset currency to USD');
-  }
+void _resetToUSD() {
+  print('🔄 Resetting to USD');
+  setState(() {
+    _displayBalance = currentBalance; // Reset to original USD balance
+    _displayCurrency = "USD";
+    _displayCurrencySymbol = "\$";
+    selectedCurrency = "USD";
+    selectedCurrencySymbol = "\$";
+  });
+  BalanceProvider().setBalance(currentBalance);
+  BalanceProvider().setCurrency("USD", "\$");
+  _saveCurrencyPreferences();
+}
 
   // Update selected currency
   void _updateSelectedCurrency(String currencyCode, String symbol) {
@@ -3316,16 +3296,114 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
   }
 
   // Update display balance and currency
-  void _updateBalance(double amount, String currency, String symbol) {
-    setState(() {
-      _displayBalance = amount;
-      _displayCurrency = currency;
-      _displayCurrencySymbol = symbol;
-      currentBalance = amount;
-    });
-    BalanceProvider().setBalance(amount);
-    BalanceProvider().setCurrency(currency, symbol);
-    _saveCurrencyPreferences();
+void _updateBalance(double amount, String currency, String symbol) {
+  print('🔄 Updating balance: amount=$amount, currency=$currency, symbol=$symbol');
+  print('   Current balance before update: $currentBalance');
+  print('   Current display balance: $_displayBalance');
+  
+  setState(() {
+    // Store the original USD balance separately
+    // The amount passed from CurrencyExchangeDialog is already converted
+    _displayBalance = amount;
+    _displayCurrency = currency;
+    _displayCurrencySymbol = symbol;
+    
+    // DO NOT update currentBalance with the converted amount!
+    // currentBalance should always remain in USD
+    // currentBalance stays the same
+  });
+  
+  // Update BalanceProvider with the display values
+  BalanceProvider().setBalance(amount);
+  BalanceProvider().setCurrency(currency, symbol);
+  _saveCurrencyPreferences();
+  
+  print('   After update: displayBalance=$_displayBalance, displayCurrency=$_displayCurrency');
+  print('   Original USD balance remains: $currentBalance');
+}
+
+  // ============ LOAD SERVER CURRENCIES ============
+
+  Future<void> _loadServerCurrencies() async {
+    print('🌐 Loading server currencies...');
+    try {
+      final loginResponse = await _prefs.getLoginResponse();
+      if (loginResponse != null && loginResponse.currencyRates.rates.isNotEmpty) {
+        _serverCurrencies = loginResponse.currencyRates.rates;
+        
+        // Set default currency from user profile
+        final defaultCurrency = loginResponse.user.defaultCurrency;
+        if (defaultCurrency.isNotEmpty) {
+          final rate = _serverCurrencies.firstWhere(
+            (c) => c.currencyCode == defaultCurrency,
+            orElse: () => _serverCurrencies.first,
+          );
+          selectedCurrency = rate.currencyCode;
+          selectedCurrencySymbol = rate.symbol;
+          _displayCurrency = rate.currencyCode;
+          _displayCurrencySymbol = rate.symbol;
+        }
+        
+        print('✅ Loaded ${_serverCurrencies.length} currencies from server');
+        print('📍 Default currency: $selectedCurrency');
+      } else {
+        print('⚠️ No currencies found in server response, using fallback');
+        _loadFallbackCurrencies();
+      }
+    } catch (e) {
+      print('❌ Error loading server currencies: $e');
+      _loadFallbackCurrencies();
+    } finally {
+      setState(() {
+        _isLoadingCurrencies = false;
+      });
+    }
+  }
+
+  void _loadFallbackCurrencies() {
+    // Fallback to USD only if server currencies fail
+    _serverCurrencies = [
+      CurrencyRate(
+        countryName: 'United States',
+        currencyCode: 'USD',
+        currencyName: 'US Dollar',
+        symbol: '\$',
+        rate: 1.0,
+      ),
+    ];
+    selectedCurrency = "USD";
+    selectedCurrencySymbol = "\$";
+    _displayCurrency = "USD";
+    _displayCurrencySymbol = "\$";
+  }
+
+  // Get currency flag from server currency list
+  String _getCurrencyFlag(String currencyCode) {
+    final flagMap = {
+      'USD': '🇺🇸',
+      'EUR': '🇪🇺',
+      'GBP': '🇬🇧',
+      'JPY': '🇯🇵',
+      'INR': '🇮🇳',
+      'NPR': '🇳🇵',
+      'CAD': '🇨🇦',
+      'AUD': '🇦🇺',
+      'CHF': '🇨🇭',
+      'CNY': '🇨🇳',
+      'KRW': '🇰🇷',
+      'SGD': '🇸🇬',
+      'MYR': '🇲🇾',
+      'IDR': '🇮🇩',
+      'AED': '🇦🇪',
+      'SAR': '🇸🇦',
+      'BRL': '🇧🇷',
+      'MXN': '🇲🇽',
+      'ZAR': '🇿🇦',
+      'PKR': '🇵🇰',
+      'BDT': '🇧🇩',
+      'THB': '🇹🇭',
+    };
+    return flagMap[currencyCode] ?? '🌍';
   }
 
   // ============ BALANCE CHANGE LISTENER ============
@@ -3397,7 +3475,10 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
         isLoading = true;
       });
 
-      // Load saved currency preferences first
+      // Load server currencies first
+      await _loadServerCurrencies();
+
+      // Load saved currency preferences
       await _loadCurrencyPreferences();
 
       // Fetch fresh data from API
@@ -3429,6 +3510,7 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
         recentActivities = [];
         userImage = "";
         userName = "";
+        _serverCurrencies = [];
       });
 
       // Reset shared balance provider for new user
@@ -3504,8 +3586,7 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
           isRefreshing = false;
         });
 
-        // Push the latest balance into BalanceProvider so SendMoney
-        // can display the same dynamic "Available Balance" as Home.
+        // Push the latest balance into BalanceProvider
         BalanceProvider().setProfile(profile);
         BalanceProvider().setCurrency(selectedCurrency, selectedCurrencySymbol);
 
@@ -3607,7 +3688,11 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
       });
 
       try {
-        await Future.wait([_fetchUserData(), _fetchTransactions()]);
+        await Future.wait([
+          _loadServerCurrencies(),
+          _fetchUserData(),
+          _fetchTransactions()
+        ]);
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -3662,14 +3747,6 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
     return balance.toStringAsFixed(balance.truncate() == balance ? 0 : 2);
   }
 
-  String _getCurrencyFlag(String currencyCode) {
-    final currency = currencies.firstWhere(
-      (c) => c.code == currencyCode,
-      orElse: () => currencies.first,
-    );
-    return currency.flag;
-  }
-
   // ============ CONNECTIVITY ============
 
   Future<void> _initConnectivity() async {
@@ -3703,10 +3780,6 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-
-    print(
-      '🏗️ Building UI - Balance: ${currentBalance}, Transactions: ${recentActivities.length}',
-    );
 
     return Scaffold(
       backgroundColor: Color(0xffF4F5F7),
@@ -3770,7 +3843,7 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
               actions: [
                 // Currency Selector
                 GestureDetector(
-                  onTap: () => _showCurrencySelectorDialog(context),
+                  onTap: _isLoadingCurrencies ? null : () => _showCurrencySelectorDialog(context),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -3885,101 +3958,114 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
 
   // ============ BALANCE CARD ============
 
-  Widget _buildBalanceCard() {
-    String displayBalance;
-    String displaySymbol;
-    String displayFlag;
-    bool isConverted = _displayBalance != currentBalance && _displayBalance > 0;
+ // lib/view/navigation_screens/wallet_home_screen.dart
+// Update the _buildBalanceCard method
 
-    if (isConverted) {
-      displayBalance = _formatBalance(_displayBalance);
-      displaySymbol = _displayCurrencySymbol;
-      displayFlag = _getCurrencyFlag(_displayCurrency);
-    } else {
-      // Always show USD when not converted
-      displayBalance = _formatBalance(currentBalance);
-      displaySymbol = "\$";
-      displayFlag = "🇺🇸";
-    }
+// lib/view/navigation_screens/wallet_home_screen.dart
+// Complete _buildBalanceCard method with proper flag handling
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xff143C8F), Color(0xff246BFD)],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.blue.withOpacity(0.2),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
+Widget _buildBalanceCard() {
+  // Determine if we're showing a converted balance
+  // Check if display currency is not USD AND display balance is different from current balance
+  bool isConverted = _displayCurrency != "USD" && _displayBalance != currentBalance;
+  
+  String displayBalance;
+  String displaySymbol;
+  String displayFlag;
+  
+  if (isConverted) {
+    // Show converted balance with the selected currency
+    displayBalance = _formatBalance(_displayBalance);
+    displaySymbol = _displayCurrencySymbol;
+    displayFlag = _getCurrencyFlag(_displayCurrency);
+    print('🟢 Showing converted balance: $displaySymbol $displayBalance ($_displayCurrency)');
+  } else {
+    // Show USD balance
+    displayBalance = _formatBalance(currentBalance);
+    displaySymbol = "\$";
+    displayFlag = "🇺🇸";
+    print('🟢 Showing USD balance: \$ $displayBalance');
+  }
+
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(24),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xff143C8F), Color(0xff246BFD)],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.account_balance_wallet_outlined,
+      boxShadow: [
+        BoxShadow(
+          color: Colors.blue.withOpacity(0.2),
+          blurRadius: 12,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.account_balance_wallet_outlined,
+              color: Colors.white70,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              isConverted ? "Converted Balance" : "Total Balance",
+              style: const TextStyle(
                 color: Colors.white70,
-                size: 20,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
               ),
-              const SizedBox(width: 8),
-              Text(
-                isConverted ? "Converted Balance" : "Total Balance",
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
+            ),
+            if (isConverted)
+              Container(
+                margin: const EdgeInsets.only(left: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.green.withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  "CONVERTED",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
-              if (isConverted)
-                Container(
-                  margin: const EdgeInsets.only(left: 8),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Text(
-                    "CONVERTED",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (isLoading && currentBalance == 0)
-            const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            )
-          else
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(displayFlag, style: const TextStyle(fontSize: 28)),
-                    const SizedBox(width: 12),
-                    Text(
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (isLoading && currentBalance == 0)
+          const SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Colors.white,
+            ),
+          )
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(displayFlag, style: const TextStyle(fontSize: 28)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
                       "$displaySymbol $displayBalance",
                       style: const TextStyle(
                         color: Colors.white,
@@ -3987,75 +4073,77 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ],
-                ),
-              ],
-            ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  _buildCurrencyInfo(
-                    "USD",
-                    "\$ ${_formatBalance(currentBalance)}",
-                  ),
-                  const SizedBox(width: 24),
-                  _buildCurrencyInfo(
-                    "BTC",
-                    "${_formatBalance(currentBalance * 0.000015)} BTC",
                   ),
                 ],
               ),
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () {
-                    // Reset to USD when adding funds
-                    _resetToUSD();
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => LoadFundsScreen(),
-                      ),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
+            ],
+          ),
+        const SizedBox(height: 20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                _buildCurrencyInfo(
+                  "USD",
+                  "\$ ${_formatBalance(currentBalance)}",
+                ),
+                const SizedBox(width: 24),
+                _buildCurrencyInfo(
+                  "BTC",
+                  "${_formatBalance(currentBalance * 0.000015)} BTC",
+                ),
+              ],
+            ),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () {
+                  // Reset to USD when adding funds
+                  _resetToUSD();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => LoadFundsScreen(),
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white24,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.add, color: Colors.white, size: 16),
-                        SizedBox(width: 4),
-                        Text(
-                          "Add",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add, color: Colors.white, size: 16),
+                      SizedBox(width: 4),
+                      Text(
+                        "Add",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
 
   Widget _buildCurrencyInfo(String title, String value) {
     return Column(
@@ -4114,19 +4202,7 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
           icon: Icons.currency_exchange,
           title: "Exchange",
           color: const Color(0xffFF6B35),
-          onTap: () {
-            showDialog(
-              context: context,
-              barrierDismissible: true,
-              builder: (BuildContext context) {
-                return CurrencyExchangeDialog(
-                  title: "Currency Exchange",
-                  walletBalance: currentBalance,
-                  onBalanceUpdated: _updateBalance,
-                );
-              },
-            );
-          },
+          onTap: _showCurrencyExchangeDialog,
         ),
         _buildActionButton(
           icon: Icons.more_horiz,
@@ -4379,9 +4455,47 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
     );
   }
 
+  // ============ CURRENCY EXCHANGE DIALOG ============
+
+  void _showCurrencyExchangeDialog() {
+    print('🔄 Opening Currency Exchange Dialog');
+    
+    if (_serverCurrencies.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No currencies available. Please refresh.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (BuildContext context) {
+        return CurrencyExchangeDialog(
+          title: "Currency Exchange",
+          walletBalance: currentBalance,
+          onBalanceUpdated: _updateBalance,
+        );
+      },
+    );
+  }
+
   // ============ CURRENCY SELECTOR ============
 
   void _showCurrencySelectorDialog(BuildContext context) {
+    if (_serverCurrencies.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No currencies available. Please refresh.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
     showDialog(
       context: context,
       barrierDismissible: true,
@@ -4398,201 +4512,6 @@ class _WalletHomeScreenState extends State<WalletHomeScreen>
       },
     );
   }
-
-  // ============ CURRENCY LIST ============
-
-  final List<Currency> currencies = [
-    Currency(
-      code: "USD",
-      name: "US Dollar",
-      symbol: "\$",
-      rate: 1.00,
-      flag: "🇺🇸",
-    ),
-    Currency(code: "EUR", name: "Euro", symbol: "€", rate: 0.92, flag: "🇪🇺"),
-    Currency(
-      code: "GBP",
-      name: "British Pound",
-      symbol: "£",
-      rate: 0.79,
-      flag: "🇬🇧",
-    ),
-    Currency(
-      code: "JPY",
-      name: "Japanese Yen",
-      symbol: "¥",
-      rate: 149.50,
-      flag: "🇯🇵",
-    ),
-    Currency(
-      code: "INR",
-      name: "Indian Rupee",
-      symbol: "₹",
-      rate: 83.25,
-      flag: "🇮🇳",
-    ),
-    Currency(
-      code: "CAD",
-      name: "Canadian Dollar",
-      symbol: "C\$",
-      rate: 1.36,
-      flag: "🇨🇦",
-    ),
-    Currency(
-      code: "AUD",
-      name: "Australian Dollar",
-      symbol: "A\$",
-      rate: 1.52,
-      flag: "🇦🇺",
-    ),
-    Currency(
-      code: "CHF",
-      name: "Swiss Franc",
-      symbol: "CHF",
-      rate: 0.89,
-      flag: "🇨🇭",
-    ),
-    Currency(
-      code: "CNY",
-      name: "Chinese Yuan",
-      symbol: "¥",
-      rate: 7.19,
-      flag: "🇨🇳",
-    ),
-    Currency(
-      code: "KRW",
-      name: "South Korean Won",
-      symbol: "₩",
-      rate: 1335.00,
-      flag: "🇰🇷",
-    ),
-    Currency(
-      code: "SGD",
-      name: "Singapore Dollar",
-      symbol: "S\$",
-      rate: 1.34,
-      flag: "🇸🇬",
-    ),
-    Currency(
-      code: "MYR",
-      name: "Malaysian Ringgit",
-      symbol: "RM",
-      rate: 4.72,
-      flag: "🇲🇾",
-    ),
-    Currency(
-      code: "IDR",
-      name: "Indonesian Rupiah",
-      symbol: "Rp",
-      rate: 15650.00,
-      flag: "🇮🇩",
-    ),
-    Currency(
-      code: "PHP",
-      name: "Philippine Peso",
-      symbol: "₱",
-      rate: 56.20,
-      flag: "🇵🇭",
-    ),
-    Currency(
-      code: "VND",
-      name: "Vietnamese Dong",
-      symbol: "₫",
-      rate: 24600.00,
-      flag: "🇻🇳",
-    ),
-    Currency(
-      code: "THB",
-      name: "Thai Baht",
-      symbol: "฿",
-      rate: 35.80,
-      flag: "🇹🇭",
-    ),
-    Currency(
-      code: "AED",
-      name: "UAE Dirham",
-      symbol: "د.إ",
-      rate: 3.67,
-      flag: "🇦🇪",
-    ),
-    Currency(
-      code: "SAR",
-      name: "Saudi Riyal",
-      symbol: "﷼",
-      rate: 3.75,
-      flag: "🇸🇦",
-    ),
-    Currency(
-      code: "TRY",
-      name: "Turkish Lira",
-      symbol: "₺",
-      rate: 30.20,
-      flag: "🇹🇷",
-    ),
-    Currency(
-      code: "RUB",
-      name: "Russian Ruble",
-      symbol: "₽",
-      rate: 91.50,
-      flag: "🇷🇺",
-    ),
-    Currency(
-      code: "BRL",
-      name: "Brazilian Real",
-      symbol: "R\$",
-      rate: 5.05,
-      flag: "🇧🇷",
-    ),
-    Currency(
-      code: "MXN",
-      name: "Mexican Peso",
-      symbol: "\$",
-      rate: 17.15,
-      flag: "🇲🇽",
-    ),
-    Currency(
-      code: "ZAR",
-      name: "South African Rand",
-      symbol: "R",
-      rate: 18.80,
-      flag: "🇿🇦",
-    ),
-    Currency(
-      code: "NGN",
-      name: "Nigerian Naira",
-      symbol: "₦",
-      rate: 1510.00,
-      flag: "🇳🇬",
-    ),
-    Currency(
-      code: "PKR",
-      name: "Pakistani Rupee",
-      symbol: "₨",
-      rate: 279.50,
-      flag: "🇵🇰",
-    ),
-    Currency(
-      code: "BDT",
-      name: "Bangladeshi Taka",
-      symbol: "৳",
-      rate: 109.80,
-      flag: "🇧🇩",
-    ),
-    Currency(
-      code: "LKR",
-      name: "Sri Lankan Rupee",
-      symbol: "Rs",
-      rate: 322.00,
-      flag: "🇱🇰",
-    ),
-    Currency(
-      code: "NPR",
-      name: "Nepalese Rupee",
-      symbol: "Rs",
-      rate: 133.20,
-      flag: "🇳🇵",
-    ),
-  ];
 }
 
 // ============ ACTIVITY TILE WIDGET ============
@@ -4682,22 +4601,5 @@ class Activity {
     required this.subtitle,
     required this.amount,
     required this.isPositive,
-  });
-}
-
-// Currency model
-class Currency {
-  final String code;
-  final String name;
-  final String symbol;
-  final double rate;
-  final String flag;
-
-  Currency({
-    required this.code,
-    required this.name,
-    required this.symbol,
-    required this.rate,
-    required this.flag,
   });
 }

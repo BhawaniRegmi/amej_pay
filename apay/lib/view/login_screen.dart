@@ -505,10 +505,9 @@
 
 
 
-
-
 // lib/view/auth/login_screen.dart
 import 'package:apay/data/datasources/cache_service.dart';
+import 'package:apay/model/auth.dart';
 import 'package:apay/presentation/controllers/auth_controller.dart';
 import 'package:apay/service/biometric_service.dart';
 import 'package:apay/service/shared_preference.dart';
@@ -578,20 +577,32 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (response.statusCode == 200 && response.data['success'] == true) {
-        final accessToken = response.data['tokens']['access'];
-        final refreshToken = response.data['tokens']['refresh'];
-        final user = response.data['user'];
-
-        await CacheService().clearAllCache();
-
-        await _prefs.saveAuthToken(accessToken);
-        await _prefs.saveRefreshToken(refreshToken);
+        // Parse the complete response
+        final loginResponse = LoginResponse.fromJson(response.data);
+        
+        // Save tokens
+        await _prefs.saveAuthToken(loginResponse.tokens.access);
+        await _prefs.saveRefreshToken(loginResponse.tokens.refresh);
+        
+        // Save user info
         await _prefs.saveUserInfo(
-          userId: user['id'].toString(),
-          email: user['email'],
-          fullName: user['full_name'],
-          image: user['image'] ?? '',
+          userId: loginResponse.user.id.toString(),
+          email: loginResponse.user.email,
+          fullName: loginResponse.user.fullName,
+          image: '', // Add image if available
         );
+        
+        // IMPORTANT: Save complete login response with currency rates
+        await _prefs.saveLoginResponse(loginResponse);
+        
+        // Also save currency rates separately for quick access
+        await _prefs.saveCurrencyRates(loginResponse.currencyRates);
+        
+        print('✅ Login successful - User: ${loginResponse.user.fullName}');
+        print('✅ Currency rates loaded: ${loginResponse.currencyRates.rates.length} currencies');
+        
+        // Clear cache if needed
+        await CacheService().clearAllCache();
 
         _showSnackBar(
           response.data['message'] ?? 'Login successful',
@@ -600,7 +611,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
         final biometricService = BiometricService();
         final canUseBiometric = await biometricService.isDeviceSupported();
-        final hasMpin = user['has_mpin'] == true;
+        final hasMpin = loginResponse.user.hasMpin;
 
         if (canUseBiometric && hasMpin) {
           _showBiometricSetupDialog();
@@ -768,10 +779,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 8),
-                    // Back Button
                     const CustomBackButton(),
                     const SizedBox(height: 24),
-                    // Logo
                     const CustomLogo(),
                     const SizedBox(height: 16),
                     const Text(
@@ -788,14 +797,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(fontSize: 16, color: Colors.white70),
                     ),
                     const SizedBox(height: 40),
-                    // Email Field
                     CustomTextField(
                       hintText: "Email or Username",
                       prefixIcon: Icons.email_outlined,
                       controller: emailController,
                     ),
                     const SizedBox(height: 20),
-                    // Password Field
                     CustomTextField(
                       hintText: "Password",
                       isPassword: true,
@@ -809,19 +816,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                     ),
                     const SizedBox(height: 12),
-                    // Forgot Password
                     const Align(
                       alignment: Alignment.centerRight,
                       child: CustomForgotPasswordButton(),
                     ),
                     const SizedBox(height: 32),
-                    // Login Button
                     CustomLoginButton(
                       isLoading: isLoading,
                       onPressed: loginUser,
                     ),
                     const SizedBox(height: 20),
-                    // Sign Up Button
                     const CustomSignUpButton(),
                     const SizedBox(height: 24),
                   ],
